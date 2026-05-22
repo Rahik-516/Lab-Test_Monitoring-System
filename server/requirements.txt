@@ -1,0 +1,2 @@
+# Dependencies for the Lab Exam Monitor teacher server.
+aiohttp==3.9.5

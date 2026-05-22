@@ -1,0 +1,5 @@
+# Dependencies for the Lab Exam Monitor agent services.
+pywin32==306
+psutil==5.9.8
+Pillow==10.3.0
+pyinstaller==6.6.0

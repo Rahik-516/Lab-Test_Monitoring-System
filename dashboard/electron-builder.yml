@@ -1,0 +1,16 @@
+# Electron Builder configuration for the Lab Exam Monitor dashboard.
+appId: "com.lab.exams.monitor"
+productName: "Lab Exam Monitor"
+directories:
+  output: "dist-installer"
+files:
+  - "dist/**"
+  - "electron.js"
+  - "preload.js"
+  - "config.js"
+  - "config.cjs"
+extraResources:
+  - from: "../server"
+    to: "server"
+win:
+  target: "nsis"
