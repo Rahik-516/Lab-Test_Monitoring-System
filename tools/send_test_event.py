@@ -4,7 +4,6 @@ This utility is useful for smoke-testing the event pipeline without needing a
 separate live agent service.
 """
 from __future__ import annotations
-from client import MonitorClient
 
 import argparse
 import base64
@@ -13,12 +12,15 @@ import sys
 import threading
 import time
 
+# Make the agent package importable before importing its modules.
 ROOT = os.path.dirname(os.path.dirname(__file__))
 AGENT_DIR = os.path.join(ROOT, "agent")
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 if AGENT_DIR not in sys.path:
     sys.path.insert(0, AGENT_DIR)
+
+from client import MonitorClient  # noqa: E402  (import after sys.path setup)
 
 
 def build_parser() -> argparse.ArgumentParser:

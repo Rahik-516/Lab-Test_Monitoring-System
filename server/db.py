@@ -307,7 +307,7 @@ class Database:
                     <td>{safe(pc.get('client_ip') or 'Unknown')}</td>
                     <td>{safe(pc.get('status'))}</td>
                     <td><span class='pill {safe(pc.get('flag_level') or 'CLEAN').lower()}'>{safe(pc.get('flag_level') or 'CLEAN')}</span></td>
-                    <td>{format_time(pc.get('last_heartbeat'))}</td>
+                    <td>{format_time(pc.get('last_seen'))}</td>
                     <td>{format_time(pc.get('latest_screenshot_at'))}</td>
                     <td>{f"<img src='{image_uri}' alt='Latest screenshot' class='thumb' />" if image_uri else '<span class="muted">No screenshot</span>'}</td>
                 </tr>

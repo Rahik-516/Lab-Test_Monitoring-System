@@ -10,6 +10,7 @@ from typing import Any, Dict, Set
 from aiohttp import web
 
 import config
+from screenshot_store import is_within_directory
 
 
 @web.middleware
@@ -36,7 +37,9 @@ class ApiBridge:
         self.session_manager = session_manager
         self.screenshot_store = screenshot_store
         self.ws_clients: Set[web.WebSocketResponse] = set()
-        self.queue: asyncio.Queue[Dict[str, Any]] = asyncio.Queue()
+        # Bounded so an unattended session with no live dashboard client cannot
+        # grow memory without limit; oldest messages are dropped on overflow.
+        self.queue: asyncio.Queue[Dict[str, Any]] = asyncio.Queue(maxsize=2000)
         self.app = web.Application(middlewares=[cors_middleware])
         self._setup_routes()
         self._broadcast_task: asyncio.Task | None = None
@@ -64,13 +67,27 @@ class ApiBridge:
         """Start the aiohttp server and the broadcast loop."""
         runner = web.AppRunner(self.app)
         await runner.setup()
-        site = web.TCPSite(runner, config.SERVER_HOST, config.API_PORT)
+        site = web.TCPSite(runner, config.API_HOST, config.API_PORT)
         await site.start()
         self._broadcast_task = asyncio.create_task(self._broadcast_loop())
 
     async def enqueue_broadcast(self, message: Dict[str, Any]) -> None:
-        """Queue a message for broadcast to WebSocket clients."""
-        await self.queue.put(message)
+        """Queue a message for broadcast to WebSocket clients.
+
+        Non-blocking: if the queue is full (no client is draining it), the
+        oldest message is dropped so the event pipeline is never stalled.
+        """
+        try:
+            self.queue.put_nowait(message)
+        except asyncio.QueueFull:
+            try:
+                self.queue.get_nowait()
+            except asyncio.QueueEmpty:
+                pass
+            try:
+                self.queue.put_nowait(message)
+            except asyncio.QueueFull:
+                pass
 
     async def handle_pcs(self, request: web.Request) -> web.Response:
         """Return the current PC snapshot."""
@@ -117,11 +134,21 @@ class ApiBridge:
         return web.json_response({"status": "ok", "session": state})
 
     async def handle_screenshot(self, request: web.Request) -> web.Response:
-        """Serve a screenshot image file."""
+        """Serve a screenshot image file from within the screenshots directory.
+
+        The path is validated to stay inside ``SCREENSHOTS_DIR`` so an arbitrary
+        file on the teacher machine cannot be read through this endpoint.
+        """
         file_path = request.query.get("path")
-        if not file_path or not os.path.exists(file_path):
+        if not file_path:
             return web.json_response({"error": "not_found"}, status=404)
-        return web.FileResponse(file_path)
+
+        if not is_within_directory(config.SCREENSHOTS_DIR, file_path):
+            return web.json_response({"error": "forbidden"}, status=403)
+        requested = os.path.realpath(file_path)
+        if not os.path.isfile(requested):
+            return web.json_response({"error": "not_found"}, status=404)
+        return web.FileResponse(requested)
 
     async def handle_export_session(self, request: web.Request) -> web.Response:
         """Export the session data to JSON on disk."""
@@ -132,7 +159,10 @@ class ApiBridge:
         export_path = payload.get("path") if isinstance(
             payload, dict) else None
         if not export_path:
-            export_path = f"{config.EXPORT_PREFIX}_{int(time.time())}.json"
+            export_path = os.path.join(
+                config.BASE_DIR, f"{config.EXPORT_PREFIX}_{int(time.time())}.json")
+        elif not os.path.isabs(export_path):
+            export_path = os.path.join(config.BASE_DIR, export_path)
 
         report_path = export_path.rsplit(".", 1)[0] + ".html"
 

@@ -19,6 +19,18 @@ Every message conforms to this envelope:
 - `pc_id`: Hostname-based identifier for the student PC.
 - `timestamp`: Unix epoch float (`time.time()`).
 - `data`: Event-specific payload.
+- `token` (optional): Pre-shared authentication token. Present only when a token
+  is configured on both sides (`LEM_AUTH_TOKEN`). When the server has a token
+  set, messages without a matching `token` are rejected and the connection is
+  closed. When no token is configured (default), the field is omitted and no
+  check is performed.
+
+## Message Limits
+
+- A single newline-delimited message may be up to 4 MB (`MAX_MESSAGE_BYTES`).
+  This accommodates base64-encoded screenshots, which exceed asyncio's default
+  64 KB line limit. Oversized or malformed lines are skipped without dropping
+  the connection.
 
 ## Event Types
 

@@ -2,11 +2,13 @@
 
 Lab Exam Monitor is a LAN-only monitoring suite for lab exams on Windows 10/11. It includes a student agent service, a watchdog service, and a teacher dashboard with a local TCP server and real-time UI.
 
+It runs **fully offline** — no internet connection or external CDNs are required at build or run time.
+
 ## Prerequisites
 
 - Windows 10 or 11
 - Python 3.11
-- Node.js 20
+- Node.js 20.12+ (Vite 6 toolchain)
 - npm and pip available on PATH
 
 ## Client Setup (Student PCs)
@@ -98,6 +100,44 @@ Lab Exam Monitor is a LAN-only monitoring suite for lab exams on Windows 10/11. 
 
 - Update `agent/config.py` before building the executables to point to the teacher server IP.
 - Runtime dashboard settings can be adjusted via the Settings panel, which calls the local `/config` endpoint.
+
+## Network & Security
+
+- **Port 9090** (agent TCP) binds to all interfaces so student PCs across the LAN
+  can connect. **Port 9091** (dashboard API/WebSocket) binds to `127.0.0.1` only —
+  it serves the local Electron app and is not exposed to the network.
+- **Optional shared token**: set the `LEM_AUTH_TOKEN` environment variable on both
+  the teacher server and the student agents to the same value. When set, the
+  server rejects any agent message without a matching token. Leave it unset to
+  disable the check (default). Override the bind hosts with `LEM_TCP_HOST` /
+  `LEM_API_HOST` if needed.
+- The `/screenshot` endpoint only serves files inside the server's screenshots
+  directory (path-traversal protected).
+
+## Development & Tests
+
+Server unit tests (cross-platform, no Windows required):
+
+```bash
+pip install -r server/requirements-dev.txt
+python -m pytest server/tests -q
+```
+
+Smoke-test the event pipeline without a live Windows agent (start a session in
+the dashboard first):
+
+```bash
+python tools/test_client.py
+python tools/send_test_event.py --event-type SCREENSHOT
+```
+
+Run the dashboard in dev mode:
+
+```bash
+cd dashboard
+npm install
+npm run start
+```
 
 ## Starting an Exam Session
 

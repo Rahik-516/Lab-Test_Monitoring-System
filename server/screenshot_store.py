@@ -7,6 +7,20 @@ import os
 from typing import Optional
 
 
+def is_within_directory(directory: str, target: str) -> bool:
+    """Return True when ``target`` resolves to a path inside ``directory``.
+
+    Used to guard the screenshot HTTP endpoint against path-traversal reads of
+    arbitrary files on the teacher machine.
+    """
+    directory_real = os.path.realpath(directory)
+    target_real = os.path.realpath(target)
+    return (
+        target_real == directory_real
+        or target_real.startswith(directory_real + os.sep)
+    )
+
+
 class ScreenshotStore:
     """Persists screenshots on disk and resolves their paths."""
 

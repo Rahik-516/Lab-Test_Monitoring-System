@@ -11,6 +11,7 @@ from collections import deque
 from typing import Deque, Optional
 
 from config import (
+    AUTH_TOKEN,
     CONNECT_POLL_INTERVAL,
     CONNECT_TIMEOUT,
     CONNECT_WAIT_POLL_INTERVAL,
@@ -97,6 +98,8 @@ class MonitorClient:
             "timestamp": time.time(),
             "data": data or {},
         }
+        if AUTH_TOKEN:
+            payload["token"] = AUTH_TOKEN
         serialized = json.dumps(payload, separators=(",", ":")) + "\n"
 
         if not self._connected or self._socket is None:

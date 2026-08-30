@@ -76,10 +76,17 @@ async def handle_client(
             return
 
         while True:
-            line = await reader.readline()
+            try:
+                line = await reader.readline()
+            except (ValueError, asyncio.LimitOverrunError):
+                # A single oversized/garbled line: skip to the next newline
+                # boundary rather than tearing down the whole connection.
+                logger.warning(
+                    "Oversized or malformed line from %s; skipping", client_ip or "unknown")
+                continue
             if not line:
                 break
-            payload_raw = line.decode("utf-8").strip()
+            payload_raw = line.decode("utf-8", errors="replace").strip()
             if not payload_raw:
                 continue
             try:
@@ -87,6 +94,14 @@ async def handle_client(
             except json.JSONDecodeError:
                 logger.warning("Invalid JSON payload received")
                 continue
+            if not isinstance(payload, dict):
+                logger.warning("Non-object JSON payload ignored")
+                continue
+
+            if config.AUTH_TOKEN and payload.get("token") != config.AUTH_TOKEN:
+                logger.warning(
+                    "Rejecting client %s: invalid or missing auth token", client_ip or "unknown")
+                break
 
             pc_id = payload.get("pc_id")
             event_type = payload.get("type") or payload.get("event_type")
@@ -204,7 +219,7 @@ async def handle_client(
                     "data": data,
                 }
             )
-    except (asyncio.IncompleteReadError, ConnectionResetError) as exc:
+    except (asyncio.IncompleteReadError, ConnectionResetError, OSError) as exc:
         logger.info("Client disconnected: %s", exc)
     finally:
         if pc_id:
@@ -223,8 +238,12 @@ async def handle_client(
                     "pc": snapshot_pc({"pc_id": pc_id, **entry, "status": "DISCONNECTED"}),
                 }
             )
-        writer.close()
-        await writer.wait_closed()
+        try:
+            writer.close()
+            await writer.wait_closed()
+        except (ConnectionResetError, OSError):
+            # Peer already gone; nothing to clean up.
+            pass
 
 
 async def main() -> None:
@@ -232,8 +251,13 @@ async def main() -> None:
     configure_logging(config.SERVER_LOG_PATH)
     await api_bridge.start()
     server = await asyncio.start_server(
-        handle_client, config.SERVER_HOST, config.SERVER_PORT
+        handle_client,
+        config.TCP_HOST,
+        config.SERVER_PORT,
+        limit=config.MAX_MESSAGE_BYTES,
     )
+    logger.info(
+        "Agent TCP server listening on %s:%s", config.TCP_HOST, config.SERVER_PORT)
     heartbeat_task = asyncio.create_task(
         session_manager.run_heartbeat_monitor(
             db, alert_engine, api_bridge.enqueue_broadcast)

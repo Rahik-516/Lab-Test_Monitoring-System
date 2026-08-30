@@ -1,14 +1,39 @@
 """Configuration constants and runtime settings for the teacher server."""
 
-SERVER_HOST = "0.0.0.0"
+import os
+
+# Resolve all runtime paths against this file's directory so the server always
+# uses a single DB / screenshots dir / log regardless of the current working
+# directory it happens to be launched from (Electron, service, shell, ...).
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Host binding: the agent-facing TCP server must be reachable across the LAN,
+# but the dashboard HTTP/WebSocket bridge only serves the local Electron app and
+# is bound to loopback so it is not exposed to the network.
+TCP_HOST = os.environ.get("LEM_TCP_HOST", "0.0.0.0")
+API_HOST = os.environ.get("LEM_API_HOST", "127.0.0.1")
+# Backwards-compatible alias for the agent TCP bind host.
+SERVER_HOST = TCP_HOST
+
 SERVER_PORT = 9090
 API_PORT = 9091
-DB_PATH = "exam_session.db"
-SCREENSHOTS_DIR = "screenshots"
+
+# Optional pre-shared token. When non-empty, agents must include a matching
+# "token" field in their message envelope or the server rejects the connection.
+# Empty string disables the check (default, preserves existing deployments).
+AUTH_TOKEN = os.environ.get("LEM_AUTH_TOKEN", "")
+
+# Maximum size (bytes) of a single newline-delimited JSON message. Screenshots
+# are sent as base64 and can be a few hundred KB, well above asyncio's default
+# 64 KB StreamReader limit, so raise it generously.
+MAX_MESSAGE_BYTES = 4 * 1024 * 1024
+
+DB_PATH = os.path.join(BASE_DIR, "exam_session.db")
+SCREENSHOTS_DIR = os.path.join(BASE_DIR, "screenshots")
 HEARTBEAT_TIMEOUT = 10
 HEARTBEAT_CHECK_INTERVAL = 2
 SESSION_NAME = "Exam Session"
-SERVER_LOG_PATH = "server.log"
+SERVER_LOG_PATH = os.path.join(BASE_DIR, "server.log")
 EXPORT_PREFIX = "session_export"
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_BACKUP_COUNT = 3

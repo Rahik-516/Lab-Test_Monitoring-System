@@ -1,0 +1,75 @@
+/**
+ * Global stylesheet for the Lab Exam Monitor dashboard.
+ * Tailwind is compiled locally (no CDN) — see postcss.config.js.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --paper: #f6f1e6;
+    --paper-deep: #efe5d3;
+    --ink: #1f2a2c;
+    --mist: #d9efe9;
+}
+
+.dark {
+    color-scheme: dark;
+    --paper: #0b1111;
+    --paper-deep: #141c1c;
+    --ink: #e6ecea;
+    --mist: #102524;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top right, rgba(217, 239, 233, 0.55), transparent 45%),
+        radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.12), transparent 45%),
+        linear-gradient(160deg, var(--paper), var(--paper-deep));
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: "Sora", system-ui, "Segoe UI", sans-serif;
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+.dark body {
+    background: radial-gradient(circle at top right, rgba(15, 118, 110, 0.25), transparent 55%),
+        radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.08), transparent 55%),
+        linear-gradient(160deg, var(--paper), var(--paper-deep));
+    background-attachment: fixed;
+}
+
+.font-display {
+    font-family: "Fraunces", "Georgia", "Times New Roman", serif;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes borderPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+    }
+
+    100% {
+        box-shadow: 0 0 0 16px rgba(220, 38, 38, 0);
+    }
+}
+
+.animate-rise {
+    animation: rise 0.6s ease-out both;
+}
+
+.pulse-alert {
+    animation: borderPulse 1.2s ease-out 2;
+}

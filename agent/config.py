@@ -1,8 +1,14 @@
 """Configuration constants for the Lab Exam Monitor agent and watchdog services."""
 
+import os
+
 TEACHER_IP = "192.168.1.100"
 TEACHER_PORT = 9090
 PC_ID = None
+
+# Optional pre-shared token. Must match the teacher server's LEM_AUTH_TOKEN when
+# that is set. Empty string (default) disables token authentication.
+AUTH_TOKEN = os.environ.get("LEM_AUTH_TOKEN", "")
 HEARTBEAT_INTERVAL = 3
 WINDOW_POLL_INTERVAL = 2
 PROCESS_POLL_INTERVAL = 5

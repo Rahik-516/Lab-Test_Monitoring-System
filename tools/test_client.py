@@ -3,21 +3,22 @@
 Run this script to send a few events (heartbeat, window switch, clipboard) and
 keep the client running to demonstrate heartbeats and buffering.
 """
-from client import MonitorClient
 import os
 import sys
 import threading
 import time
 import base64
 
-# Ensure project root is on sys.path so agent modules can be imported
+# Ensure the agent folder is on sys.path before importing its modules so its
+# local `config` module can be imported as a top-level module.
 ROOT = os.path.dirname(os.path.dirname(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
-# Also add the agent folder so its local `config` module can be imported as a top-level
 AGENT_DIR = os.path.join(ROOT, "agent")
 if AGENT_DIR not in sys.path:
     sys.path.insert(0, AGENT_DIR)
+
+from client import MonitorClient  # noqa: E402  (import after sys.path setup)
 
 
 def main():
