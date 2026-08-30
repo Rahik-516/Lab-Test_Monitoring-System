@@ -155,3 +155,7 @@ npm run start
 - If student PCs do not appear, verify the teacher IP and firewall rules.
 - Allow inbound TCP on ports 9090 (agent TCP server) and 9091 (dashboard API bridge) on the teacher PC.
 - Ensure the Windows services are running with Administrative privileges.
+
+## Admin UI
+<img width="1273" height="611" alt="Screenshot 2026-08-30 205108" src="https://github.com/user-attachments/assets/62cf6264-a8a3-44aa-af50-df779b7bb34c" />
+
